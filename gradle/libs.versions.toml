@@ -1,13 +1,13 @@
 # Version catalog — single source of truth for plugin / library versions.
 
 [versions]
-agp = "9.5.1"
+agp = "9.5.2"
 kotlin = "2.4.21"
 # KSP version format is `<kotlin>-<ksp-impl>` since KSP2 (>= 2.0) — must match
 # the Kotlin compiler version exactly on the leading segment. Pinned to NIA's
 # 2.3.4 (Kotlin 2.3.0 baseline) rather than 2.3.7, which is the bleeding edge
 # where Hilt's compatibility hasn't fully caught up.
-ksp = "2.3.13"
+ksp = "2.3.14"
 androidxNavigation = "2.10.2"
 
 androidxActivity = "1.13.0"
@@ -33,7 +33,7 @@ kotlinxCoroutines = "1.11.0"
 # kotlinx-serialization-json — typed Nav-Compose routes (Phase 9c) encode
 # Asteroid via Json.encodeToString. The Kotlin Serialization Gradle plugin
 # version-tracks the Kotlin pin, so it doesn't need its own ref.
-kotlinxSerialization = "1.12.0"
+kotlinxSerialization = "1.13.0"
 
 coil = "2.7.0"
 # Espresso — only `intents` is wired (for MainScreenTest's ACTION_VIEW
@@ -73,18 +73,18 @@ timber = "5.0.1"
 # Bumped to 34.13.0 per Firebase Console's setup guidance; the BoM 34 series
 # also folds Kotlin extensions back into the main `firebase-crashlytics`
 # artifact, so the legacy `-ktx` suffix is dropped on the library coord below.
-firebaseBom = "35.1.0"
+firebaseBom = "35.2.0"
 # Google Services Gradle plugin parses `app/google-services.json` and generates
 # the per-build-type `google-services.xml` resource that Firebase libs read at
 # init. Plugin version-tracks the Firebase Android client release line.
-googleServices = "4.5.0"
+googleServices = "4.6.0"
 # Firebase Crashlytics Gradle plugin — uploads ProGuard / R8 mapping files +
 # generates the BuildConfig flag the SDK uses to detect minification.
 firebaseCrashlyticsPlugin = "3.0.8"
 
 androidxTestExtJunit = "1.3.0"
 junit = "4.13.2"
-mockk = "1.14.11"
+mockk = "1.14.12"
 # org.json:json — Android's `org.json` ships in the Android runtime but isn't
 # on the JVM unit-test classpath; this brings the (API-compatible) library so
 # parser tests can run as plain JVM tests without Robolectric.
@@ -99,7 +99,7 @@ composeRules = "0.6.8"
 # Tony Robalik's dependency-analysis-gradle-plugin — `./gradlew buildHealth`
 # flags unused / misplaced / superfluous dependencies. Phase 10. Aggregates
 # subproject reports at the root, so it's applied at the root build script.
-dependencyAnalysis = "3.20.1"
+dependencyAnalysis = "3.20.4"
 detekt = "1.23.8"
 # Kover 0.9.x supports Kotlin 2.0+; aligned with the project's Kotlin pin.
 kover = "0.9.11"
