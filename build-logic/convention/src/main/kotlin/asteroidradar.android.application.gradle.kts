@@ -47,11 +47,13 @@ plugins {
 }
 
 extensions.configure<ApplicationExtension> {
-    // SDK 37 is the new floor for AndroidX Lifecycle 2.11 and Hilt 1.4, whose
-    // AAR metadata requires compiling against API 37. targetSdk stays 36 and
-    // minSdk stays 26 (no breaking-for-users bump per the SemVer table in
-    // CLAUDE.md) — this bump only raises the compile-time API floor.
+    // Compile-time API floor. Raised to the 37.1 minor platform release because
+    // Compose 1.13.0 (Compose BOM 2026.11.01) AAR metadata requires compiling
+    // against API 37.1+. `compileSdkMinor = 1` is AGP 9's minor-SDK selector.
+    // targetSdk stays 36 and minSdk stays 26 (no breaking-for-users bump per the
+    // SemVer table in CLAUDE.md) — this only raises the compile-time API floor.
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         minSdk = 26
