@@ -33,7 +33,10 @@ plugins {
 
 android {
     namespace = "com.tarek.asteroidradar.benchmark"
+    // Mirror the app's compile-time API floor (37.1) — Compose 1.13.0's AAR
+    // metadata requires it, and this module compiles against the same artifacts.
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         // Macrobenchmark requires API 23+; baseline-profile generation needs
