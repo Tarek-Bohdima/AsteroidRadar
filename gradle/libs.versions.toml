@@ -2,11 +2,13 @@
 
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
-# KSP version format is `<kotlin>-<ksp-impl>` since KSP2 (>= 2.0) — must match
-# the Kotlin compiler version exactly on the leading segment. Pinned to NIA's
-# 2.3.4 (Kotlin 2.3.0 baseline) rather than 2.3.7, which is the bleeding edge
-# where Hilt's compatibility hasn't fully caught up.
+kotlin = "2.5.0"
+# KSP2 (the 2.3.x line) uses standalone semver, decoupled from the Kotlin
+# compiler version — it supports a *range* of Kotlin versions above a floor
+# (minimum KGP 2.2.10+ as of KSP 2.3.15), not an exact per-line match like
+# KSP1 required. 2.3.16 is verified to run the Room + Hilt processors cleanly
+# under Kotlin 2.5.0 (full assembleRelease + test gate, no version-mismatch
+# warning). Bump Kotlin and KSP independently; they need not move together.
 ksp = "2.3.16"
 androidxNavigation = "2.10.2"
 
