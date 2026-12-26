@@ -31,54 +31,35 @@ different device than expected).
 
 ---
 
-## Emulator lifecycle — the `emu` helper
+## Booting an emulator for a smoke
 
-`adb devices` assumes an emulator is already up. The maintainer's `emu`
-shell function (defined in `~/.zshrc`, not in the repo) boots one headless
-and attaches a lightweight `scrcpy` viewer — tuned for a memory-constrained
-Intel MacBook (no snapshot, capped resolution + framerate). It defaults to
-the **`Api361_AppFn`** AVD (the `android-36.1` QPR image).
+`adb devices` assumes an emulator is already up. To boot one from the
+terminal — either cold-boot the target AVD from Android Studio's Device
+Manager, or launch it headless and drive it with `adb`:
 
 ```bash
-emu                 # boot the default AVD (Api361_AppFn) headless + attach viewer
-emu <AvdName>       # boot a specific AVD by name
-emu -l              # list available AVDs  (emulator -list-avds)
-emu -s              # show running emulators (adb devices | grep '^emulator-')
-emu -k <serial>     # kill one emulator + its scrcpy viewer, e.g. emu -k emulator-5554
+emulator -list-avds                 # see available AVDs
+emulator -avd <AvdName> -no-window & # boot headless in the background
+adb wait-for-device                 # block until the device is registered
+# then wait for the boot to actually complete:
+until [ "$(adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ]; do sleep 2; done
+echo booted
 ```
 
-What `emu <name>` does, in order:
+`-no-window` runs it headless (fine for `adb`-driven smokes). Drop the flag
+for a GUI window, or attach a lightweight viewer such as
+[`scrcpy`](https://github.com/Genymobile/scrcpy) (`scrcpy -s <serial>`) if
+you want to watch the screen without the heavier emulator UI. Add
+`-gpu host` on hosts with a usable GPU, or `-gpu swiftshader_indirect` for
+software rendering on constrained machines.
 
-1. Validates the AVD exists (prints the available list and bails if not).
-2. If that AVD is already running, attaches a second viewer instead of
-   double-booting it.
-3. Otherwise picks the first free port in `5554 5556 5558 5560 5562 5564`
-   and boots `emulator -avd <name> -port <port> -gpu host -accel on
-   -no-window` in the background.
-4. `adb wait-for-device`, then polls `sys.boot_completed` (2 s × up to 150
-   = ~5 min ceiling for a cold boot) and reports when booted.
-5. Sends `KEYCODE_WAKEUP`, then launches
-   `scrcpy -s <serial> --render-driver=metal -m 640 --max-fps=10
-   --no-audio` as the viewer.
+Phase-close smokes in this repo have most recently used the
+**`Api361_AppFn`** AVD (the `android-36.1` QPR image), which the
+AppFunctions shell interface requires; any current API-level AVD works for
+a plain APOD / NeoWs UI smoke.
 
-Prereqs: `emulator` + `adb` on `PATH` (Android SDK) and `scrcpy`
-(`brew install scrcpy`). Because it boots `-no-window`, the GUI is the
-scrcpy window — if scrcpy is missing the emulator still runs headless and
-you can drive it with `adb` alone.
-
-**Shutting down** (the machine is memory-constrained — always do this when
-a smoke is done):
-
-```bash
-emu -k emulator-5554     # preferred: also kills the scrcpy viewer
-# or the raw adb form the Cleanup section documents:
-adb -s emulator-5554 emu kill
-```
-
-> Portability note: `emu` is a personal shell helper, not a repo script, so
-> it isn't on CI or a fresh checkout. The raw `emulator ... -no-window` +
-> `adb wait-for-device` + `sys.boot_completed` poll above is the portable
-> equivalent if you don't have the function.
+Shut the emulator down when the smoke is done — see
+[Cleanup](#cleanup) (`adb emu kill`).
 
 ---
 
