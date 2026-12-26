@@ -16,10 +16,11 @@ you're deciding *which* number to bump. This file is the *how*.
 
 ```bash
 # 1. Bump the version fields in app/build.gradle.kts (see step 1) and commit on master.
-# 2. Tag and push:
+# 2. Write ~/Desktop/asteroidradar-vX.Y.Z-whatsnew.txt (all locales; see "Release notes").
+# 3. Tag and push:
 git tag v4.2.0-INTERNAL
 git push origin v4.2.0-INTERNAL
-# 3. Watch the run, then upload the AAB from the GitHub Release to Play Console.
+# 4. Watch the run, upload the AAB to Play Console, and paste the whatsnew text.
 ```
 
 That's the whole thing. Everything below is detail.
@@ -141,6 +142,46 @@ On success a GitHub Release named after the tag is published with three files:
 Play Console → Asteroid Radar → **Testing → Internal testing → Create new
 release** → drop in the `*.aab` → roll out. This step is deliberately not
 automated.
+
+In the same Console screen, paste the release notes — see below.
+
+---
+
+## Release notes ("What's new")
+
+Per-release, per-language notes, separate from both the store listing and the
+app binary. They go in the Play Console release screen, not in the repo's
+GitHub Release (which auto-generates its own notes from commits).
+
+Writing the paste file is **part of cutting the release, not an afterthought.**
+Before tagging, write `~/Desktop/asteroidradar-vX.Y.Z-whatsnew.txt` containing
+**every shipped locale**, each wrapped in the Console's **native locale tag**:
+
+```
+<en-US>
+Fixed: the Astronomy Picture of the Day loads again. ...
+</en-US>
+
+<ro>
+Remediat: Imaginea astronomică a zilei se încarcă din nou. ...
+</ro>
+```
+
+Rules:
+
+- **Native Console tags only** — `<en-US>`, `<ro>`, etc. Not a generic
+  `<markdown>` / `<release-notes>` wrapper; the Console parses the locale tags.
+- **Every shipped locale, none left out.** Asteroid Radar currently ships two:
+  `en-US` (default) + `ro` (`app/src/main/res/values-ro/`). When a new
+  `values-<locale>/` is added, add that locale here too.
+- **500-character limit per locale** — check each translation's length, not just
+  the English.
+- **No emoji, no em-dashes.** Preserve newlines.
+- **No commentary in the file** — it exists to be copy-pasted straight into the
+  Console. Keep notes plain and user-facing (what changed for the user), not the
+  internal changelog.
+- The file lives on the Desktop, not in git (history is in git commits + the
+  Console's own release timeline); delete it after pasting.
 
 ---
 
