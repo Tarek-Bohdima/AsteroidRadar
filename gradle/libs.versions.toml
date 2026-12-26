@@ -1,13 +1,13 @@
 # Version catalog — single source of truth for plugin / library versions.
 
 [versions]
-agp = "9.5.2"
+agp = "9.5.3"
 kotlin = "2.4.21"
 # KSP version format is `<kotlin>-<ksp-impl>` since KSP2 (>= 2.0) — must match
 # the Kotlin compiler version exactly on the leading segment. Pinned to NIA's
 # 2.3.4 (Kotlin 2.3.0 baseline) rather than 2.3.7, which is the bleeding edge
 # where Hilt's compatibility hasn't fully caught up.
-ksp = "2.3.14"
+ksp = "2.3.15"
 androidxNavigation = "2.10.2"
 
 androidxActivity = "1.13.0"
@@ -63,7 +63,7 @@ androidxTestRunner = "1.7.0"
 # Android). 2.55+ switched to Palantir's javapoet fork, so the JavaPoet 1.10
 # `NoSuchMethodError` that Phase 9c worked around with `enableAggregatingTask
 # = false` is gone — aggregation runs at its default `true` again.
-hilt = "2.60.1"
+hilt = "2.61"
 retrofit = "3.0.0"
 timber = "5.0.1"
 
@@ -95,16 +95,16 @@ turbine = "1.2.1"
 # Code-quality tooling. ktlint version pinned for reproducibility across machines.
 # Mans0n compose-rules ships a detekt-plugin variant for Compose-specific checks
 # (slot-table correctness, hoisting, parameter ordering, modifier handling).
-composeRules = "0.6.8"
+composeRules = "0.6.10"
 # Tony Robalik's dependency-analysis-gradle-plugin — `./gradlew buildHealth`
 # flags unused / misplaced / superfluous dependencies. Phase 10. Aggregates
 # subproject reports at the root, so it's applied at the root build script.
-dependencyAnalysis = "3.20.4"
+dependencyAnalysis = "3.21.0"
 detekt = "1.23.8"
 # Kover 0.9.x supports Kotlin 2.0+; aligned with the project's Kotlin pin.
 kover = "0.9.11"
 ktlint = "1.5.0"
-spotless = "8.11.0"
+spotless = "8.12.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
