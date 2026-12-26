@@ -7,10 +7,10 @@ kotlin = "2.4.21"
 # the Kotlin compiler version exactly on the leading segment. Pinned to NIA's
 # 2.3.4 (Kotlin 2.3.0 baseline) rather than 2.3.7, which is the bleeding edge
 # where Hilt's compatibility hasn't fully caught up.
-ksp = "2.3.15"
+ksp = "2.3.16"
 androidxNavigation = "2.10.2"
 
-androidxActivity = "1.13.0"
+androidxActivity = "1.13.1"
 androidxAppcompat = "1.8.0"
 # Compose BOM aligns the rest of the androidx.compose.* artifacts (Material 3,
 # UI, tooling). The activity/lifecycle/navigation/hilt-compose deps are
@@ -22,7 +22,7 @@ androidxConstraintlayout = "2.2.2"
 # androidx.hilt:* (hilt-work, hilt-compiler) is a separate artifact group from
 # com.google.dagger:hilt-*; KSP-supported since 1.2.0.
 androidxHilt = "1.4.0"
-androidxLifecycle = "2.11.0"
+androidxLifecycle = "2.11.1"
 androidxRoom = "2.8.5"
 androidxWork = "2.12.0"
 
@@ -73,7 +73,7 @@ timber = "5.0.1"
 # Bumped to 34.13.0 per Firebase Console's setup guidance; the BoM 34 series
 # also folds Kotlin extensions back into the main `firebase-crashlytics`
 # artifact, so the legacy `-ktx` suffix is dropped on the library coord below.
-firebaseBom = "35.2.0"
+firebaseBom = "35.3.0"
 # Google Services Gradle plugin parses `app/google-services.json` and generates
 # the per-build-type `google-services.xml` resource that Firebase libs read at
 # init. Plugin version-tracks the Firebase Android client release line.
@@ -84,11 +84,11 @@ firebaseCrashlyticsPlugin = "3.0.8"
 
 androidxTestExtJunit = "1.3.0"
 junit = "4.13.2"
-mockk = "1.14.12"
+mockk = "1.14.13"
 # org.json:json — Android's `org.json` ships in the Android runtime but isn't
 # on the JVM unit-test classpath; this brings the (API-compatible) library so
 # parser tests can run as plain JVM tests without Robolectric.
-orgJson = "20260814"
+orgJson = "20261213"
 truth = "1.4.5"
 turbine = "1.2.1"
 
