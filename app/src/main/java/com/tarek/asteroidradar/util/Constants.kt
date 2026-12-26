@@ -32,6 +32,11 @@ object Constants {
     const val API_QUERY_DATE_FORMAT = "yyyy-MM-dd"
     const val DEFAULT_END_DATE_DAYS = 7
     const val BASE_URL = "https://api.nasa.gov/"
+
+    // Issue #346: APOD moved off api.nasa.gov (the old `planetary/apod` proxy
+    // now 503s permanently) to the science.nasa.gov WordPress REST host. NeoWs
+    // stays on BASE_URL above; only APOD uses this host, via its own Retrofit.
+    const val APOD_BASE_URL = "https://science.nasa.gov/wp-json/wp/v2/"
     const val PARAMETER_API_KEY = "api_key"
     const val PARAMETER_START = "start_date"
     const val PARAMETER_END = "end_date"

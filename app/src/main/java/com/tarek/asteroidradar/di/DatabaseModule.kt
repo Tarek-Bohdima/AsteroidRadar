@@ -35,6 +35,7 @@ import com.tarek.asteroidradar.database.AsteroidDatabase
 import com.tarek.asteroidradar.database.MIGRATION_1_2
 import com.tarek.asteroidradar.database.PictureOfDayDao
 import com.tarek.asteroidradar.log.Logger
+import com.tarek.asteroidradar.network.ApodService
 import com.tarek.asteroidradar.network.AsteroidService
 import com.tarek.asteroidradar.repository.AsteroidRepository
 import dagger.Module
@@ -72,6 +73,7 @@ object DatabaseModule {
         asteroidDao: AsteroidDao,
         pictureOfDayDao: PictureOfDayDao,
         asteroidService: AsteroidService,
+        apodService: ApodService,
         logger: Logger,
-    ): AsteroidRepository = AsteroidRepository(asteroidDao, pictureOfDayDao, asteroidService, logger)
+    ): AsteroidRepository = AsteroidRepository(asteroidDao, pictureOfDayDao, asteroidService, apodService, logger)
 }

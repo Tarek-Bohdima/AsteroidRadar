@@ -37,8 +37,9 @@ import com.tarek.asteroidradar.database.asDomainModel
 import com.tarek.asteroidradar.domain.PictureOfDay
 import com.tarek.asteroidradar.log.LogEvent
 import com.tarek.asteroidradar.log.Logger
+import com.tarek.asteroidradar.network.ApodBasicItem
+import com.tarek.asteroidradar.network.ApodService
 import com.tarek.asteroidradar.network.AsteroidService
-import com.tarek.asteroidradar.network.ImageOfTheDay
 import com.tarek.asteroidradar.repository.AsteroidRepository.AsteroidsFilter
 import com.tarek.asteroidradar.util.Constants
 import kotlinx.coroutines.flow.Flow
@@ -59,6 +60,7 @@ class AsteroidRepositoryTest {
     private lateinit var dao: FakeAsteroidDao
     private lateinit var pictureOfDayDao: FakePictureOfDayDao
     private lateinit var service: FakeAsteroidService
+    private lateinit var apodService: FakeApodService
     private lateinit var logger: RecordingLogger
     private lateinit var repository: AsteroidRepository
 
@@ -67,8 +69,9 @@ class AsteroidRepositoryTest {
         dao = FakeAsteroidDao()
         pictureOfDayDao = FakePictureOfDayDao()
         service = FakeAsteroidService()
+        apodService = FakeApodService()
         logger = RecordingLogger()
-        repository = AsteroidRepository(dao, pictureOfDayDao, service, logger)
+        repository = AsteroidRepository(dao, pictureOfDayDao, service, apodService, logger)
     }
 
     @Test
@@ -172,13 +175,25 @@ class AsteroidRepositoryTest {
         }
 
     @Test
-    fun `refreshPictureOfDay persists the converted entity into the DAO`() =
+    fun `refreshPictureOfDay persists the first item, mapping hdurl into url, into the DAO`() =
         runTest {
-            service.imageOfDayResult = {
-                ImageOfTheDay(
-                    mediaType = "image",
-                    title = "APOD title",
-                    url = "https://example.invalid/apod.jpg",
+            // Issue #346: image days map the direct asset `hdurl` into `url`
+            // (the WP `url` is the article page). The endpoint returns an array;
+            // only the first item is persisted.
+            apodService.imageOfDayResult = {
+                listOf(
+                    ApodBasicItem(
+                        mediaType = "image",
+                        title = "APOD title",
+                        url = "https://example.invalid/article-page/",
+                        hdurl = "https://example.invalid/apod.jpg",
+                    ),
+                    ApodBasicItem(
+                        mediaType = "image",
+                        title = "Older APOD",
+                        url = "https://example.invalid/older/",
+                        hdurl = "https://example.invalid/older.jpg",
+                    ),
                 )
             }
 
@@ -193,10 +208,63 @@ class AsteroidRepositoryTest {
         }
 
     @Test
+    fun `refreshPictureOfDay keeps the openable url on video days`() =
+        runTest {
+            apodService.imageOfDayResult = {
+                listOf(
+                    ApodBasicItem(
+                        mediaType = "video",
+                        title = "APOD video",
+                        url = "https://example.invalid/video-page/",
+                        hdurl = null,
+                    ),
+                )
+            }
+
+            repository.refreshPictureOfDay()
+
+            with(pictureOfDayDao.insertCalls.single()) {
+                assertThat(mediaType).isEqualTo("video")
+                assertThat(url).isEqualTo("https://example.invalid/video-page/")
+            }
+        }
+
+    @Test
+    fun `refreshPictureOfDay falls back to url when an image day has a blank hdurl`() =
+        runTest {
+            apodService.imageOfDayResult = {
+                listOf(
+                    ApodBasicItem(
+                        mediaType = "image",
+                        title = "APOD title",
+                        url = "https://example.invalid/fallback.jpg",
+                        hdurl = "",
+                    ),
+                )
+            }
+
+            repository.refreshPictureOfDay()
+
+            assertThat(pictureOfDayDao.insertCalls.single().url)
+                .isEqualTo("https://example.invalid/fallback.jpg")
+        }
+
+    @Test
+    fun `refreshPictureOfDay leaves the DAO untouched on an empty response`() =
+        runTest {
+            apodService.imageOfDayResult = { emptyList() }
+
+            repository.refreshPictureOfDay()
+
+            assertThat(pictureOfDayDao.insertCalls).isEmpty()
+            assertThat(logger.received).isEmpty()
+        }
+
+    @Test
     fun `refreshPictureOfDay swallows network exceptions and leaves the DAO untouched`() =
         runTest {
             val failure = IOException("simulated network failure")
-            service.imageOfDayResult = { throw failure }
+            apodService.imageOfDayResult = { throw failure }
 
             repository.refreshPictureOfDay()
 
@@ -326,11 +394,14 @@ private class FakePictureOfDayDao : PictureOfDayDao {
 
 private class FakeAsteroidService : AsteroidService {
     var asteroidsResult: () -> String = { error("getAsteroids not stubbed") }
-    var imageOfDayResult: () -> ImageOfTheDay = { error("getImageOfDay not stubbed") }
 
     override suspend fun getAsteroids(key: String): String = asteroidsResult()
+}
 
-    override suspend fun getImageOfDay(key: String): ImageOfTheDay = imageOfDayResult()
+private class FakeApodService : ApodService {
+    var imageOfDayResult: () -> List<ApodBasicItem> = { error("getImageOfDay not stubbed") }
+
+    override suspend fun getImageOfDay(perPage: Int): List<ApodBasicItem> = imageOfDayResult()
 }
 
 private class RecordingLogger : Logger {
