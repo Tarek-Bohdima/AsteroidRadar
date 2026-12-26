@@ -46,14 +46,17 @@ the rough size; sub-bullets are the concrete deltas.
 ## Current shipping state
 
 Snapshot for whoever opens this repo next (likely future-you). Reflects the
-state at 2026-12-26. Version-of-record on `master` is `v4.1.2-INTERNAL`; several
-dep-only batches have landed on top of it since the tag (no re-tag, no version
-bump — see the Dependabot bullets). Last Play-verified build is
-`v4.1.1-INTERNAL`. **Heads-up for the next tag**: master has accumulated
-substantial un-smoked release-classpath changes since v4.1.2 — **Kotlin 2.5.0,
-AGP 9.5.3, KSP 2.3.16, Compose BOM 2026.12.00, Hilt 2.61, Firebase BoM 35.3.0,
-WorkManager 2.12.0, compileSdk 37.1** — run a device release smoke before
-cutting `v4.1.3`.
+state at 2026-12-26. Version-of-record on `master` is `v4.1.3-INTERNAL`,
+tagged 2026-12-26. Last Play-verified build is `v4.1.1-INTERNAL`. `v4.1.3`
+ships the **APOD endpoint-migration fix** (#346/#347 — NASA retired
+`api.nasa.gov/planetary/apod`, now permanently 503; APOD now loads from
+`science.nasa.gov/wp-json/wp/v2/apod-basic/` via a dedicated `ApodService`)
+on top of the accumulated 2026-11/2026-12 release-classpath sweep —
+**Kotlin 2.5.0, AGP 9.5.3, KSP 2.3.16, Compose BOM 2026.12.00, Hilt 2.61,
+Firebase BoM 35.3.0, WorkManager 2.12.0, compileSdk 37.1** — all
+device-smoked on AVD `Api361_AppFn` 2026-12-26 (cold start +2.585s,
+Crashlytics init, APOD image rendering, no app ANR). The APOD fix earns the
+PATCH bump; the dep sweep rides along. Play upload remains manual.
 
 - **Live on Play Internal**: `v4.1.1-INTERNAL` (uploaded + Pixel-verified
   2026-08-08, versionCode `26040101`) — "works as intended" on a real
@@ -61,8 +64,13 @@ cutting `v4.1.3`.
   2026-05-31 (v4.1.0's AAB was only ever a GitHub Release artifact, never
   pushed to Play). `v4.1.2-INTERNAL` is dep/toolchain-only; upload to Play
   is at the maintainer's discretion (Play upload is always manual).
-- **Version-of-record on `master`**: `v4.1.2-INTERNAL` (versionCode
-  `26040102`) — the 2026-09 dependency/toolchain batch (AGP 9.4.1, Kotlin
+- **Version-of-record on `master`**: `v4.1.3-INTERNAL` (versionCode
+  `26040103`) — the APOD endpoint-migration fix (#346/#347), a user-facing
+  bug fix, earns the PATCH bump; the 2026-11/2026-12 dep/toolchain sweep
+  (Kotlin 2.5.0, AGP 9.5.3, KSP 2.3.16, Compose BOM 2026.12.00, Hilt 2.61,
+  Firebase BoM 35.3.0) rides along. Device-smoked + tagged 2026-12-26. The
+  prior version-of-record was `v4.1.2-INTERNAL` (versionCode `26040102`) —
+  the 2026-09 dependency/toolchain batch (AGP 9.4.1, Kotlin
   2.4.20, KSP 2.3.12, androidx nav 2.10.1 / Compose BOM 2026.09.00 / Room
   2.8.5 / macrobenchmark 1.5.0, Firebase BoM 34.19.0, dependencyAnalysis
   3.19.2, CI actions) bumped via #271 and tagged 2026-09-20. Dep/toolchain
