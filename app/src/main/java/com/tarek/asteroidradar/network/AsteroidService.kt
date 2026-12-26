@@ -33,25 +33,20 @@ import retrofit2.http.GET
 import retrofit2.http.Query
 
 /**
- * Retrofit service for the NASA NEO + APOD endpoints.
+ * Retrofit service for the NASA NeoWs feed on `api.nasa.gov`.
  *
  * `getAsteroids` returns the raw JSON body as `String` (the `/neo/rest/v1/feed`
  * payload is parsed manually in `parseAsteroidsJsonResult` because of its
- * nested-by-date shape). `getImageOfDay` returns a kotlinx-serialization-decoded
- * [ImageOfTheDay].
+ * nested-by-date shape).
  *
- * Construction (Retrofit instance, JSON config, converter ordering) lives in
- * `di/NetworkModule.kt`; the service is provided as a `@Singleton` Hilt binding
- * and injected wherever it is consumed.
+ * APOD is no longer served here — it moved to `science.nasa.gov` and lives in
+ * [ApodService] (Issue #346). Construction (Retrofit instance, JSON config,
+ * converter ordering) lives in `di/NetworkModule.kt`; the service is provided
+ * as a `@Singleton` Hilt binding and injected wherever it is consumed.
  */
 interface AsteroidService {
     @GET("neo/rest/v1/feed")
     suspend fun getAsteroids(
         @Query(Constants.PARAMETER_API_KEY) key: String,
     ): String
-
-    @GET("planetary/apod")
-    suspend fun getImageOfDay(
-        @Query(Constants.PARAMETER_API_KEY) key: String,
-    ): ImageOfTheDay
 }

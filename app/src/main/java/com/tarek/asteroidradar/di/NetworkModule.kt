@@ -31,6 +31,7 @@ package com.tarek.asteroidradar.di
 import android.content.Context
 import coil.ImageLoader
 import coil.decode.VideoFrameDecoder
+import com.tarek.asteroidradar.network.ApodService
 import com.tarek.asteroidradar.network.AsteroidService
 import com.tarek.asteroidradar.network.RetryInterceptor
 import com.tarek.asteroidradar.util.Constants
@@ -102,6 +103,25 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideAsteroidService(retrofit: Retrofit): AsteroidService = retrofit.create(AsteroidService::class.java)
+
+    // Issue #346: APOD moved to the science.nasa.gov WordPress host, a different
+    // base URL than NeoWs. Rather than qualify two `Retrofit` bindings, build a
+    // dedicated Retrofit for APOD here (sharing the same OkHttp client — so it
+    // keeps the RetryInterceptor + 20s timeouts — and Json). No Scalars factory:
+    // this endpoint only returns `@Serializable` JSON (a List<ApodBasicItem>).
+    @Provides
+    @Singleton
+    fun provideApodService(
+        client: OkHttpClient,
+        json: Json,
+    ): ApodService =
+        Retrofit
+            .Builder()
+            .baseUrl(Constants.APOD_BASE_URL)
+            .client(client)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(ApodService::class.java)
 
     // Issue #123: register VideoFrameDecoder so Coil extracts frame 0 from
     // direct .mp4/.webm URLs (e.g. NASA's APOD video days). The application

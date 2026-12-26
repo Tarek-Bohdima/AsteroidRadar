@@ -36,9 +36,11 @@ import com.tarek.asteroidradar.domain.Asteroid
 import com.tarek.asteroidradar.domain.PictureOfDay
 import com.tarek.asteroidradar.log.LogEvent
 import com.tarek.asteroidradar.log.Logger
+import com.tarek.asteroidradar.network.ApodService
 import com.tarek.asteroidradar.network.AsteroidService
 import com.tarek.asteroidradar.network.asDatabaseModel
 import com.tarek.asteroidradar.network.parseAsteroidsJsonResult
+import com.tarek.asteroidradar.network.toImageOfTheDay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -50,6 +52,7 @@ class AsteroidRepository(
     private val asteroidDao: AsteroidDao,
     private val pictureOfDayDao: PictureOfDayDao,
     private val asteroidService: AsteroidService,
+    private val apodService: ApodService,
     private val logger: Logger,
 ) {
     sealed class AsteroidsFilter {
@@ -99,9 +102,12 @@ class AsteroidRepository(
     suspend fun refreshPictureOfDay() {
         withContext(Dispatchers.IO) {
             try {
-                pictureOfDayDao.insertPictureOfDay(
-                    asteroidService.getImageOfDay(API_KEY).asDatabaseModel(),
-                )
+                // Issue #346: APOD now comes from the science.nasa.gov endpoint,
+                // which returns an array (newest first) — take the first item.
+                // A successful but empty response leaves the cache untouched.
+                apodService.getImageOfDay().firstOrNull()?.let { item ->
+                    pictureOfDayDao.insertPictureOfDay(item.toImageOfTheDay().asDatabaseModel())
+                }
             } catch (e: Exception) {
                 logger.log(LogEvent.Network.RefreshPictureOfDayFailed(e))
             }

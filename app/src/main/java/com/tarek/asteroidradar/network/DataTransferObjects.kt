@@ -43,6 +43,45 @@ data class ImageOfTheDay(
     val url: String,
 )
 
+/**
+ * APOD item from the `science.nasa.gov/wp-json/wp/v2/apod-basic/` endpoint
+ * (Issue #346). Differs from the old `planetary/apod` schema:
+ * - the response is an array; callers take `[0]`.
+ * - `url` here is the **article page**, not the image; `hdurl` is the direct
+ *   image asset. See [toImageOfTheDay].
+ *
+ * `ignoreUnknownKeys = true` (NetworkModule's Json) drops the many extra WP
+ * fields (`date`, `explanation`, `copyright`, `permalink`, `post_id`, …).
+ */
+@Serializable
+data class ApodBasicItem(
+    @SerialName("media_type")
+    val mediaType: String,
+    val title: String,
+    val url: String,
+    val hdurl: String? = null,
+)
+
+/**
+ * Maps the WP APOD item into the app's canonical [ImageOfTheDay].
+ *
+ * On image days the direct asset is `hdurl` (the WP `url` is an article page),
+ * so Coil must load `hdurl` — falling back to `url` when `hdurl` is blank/absent
+ * (which can happen on multi-image days). On video days the openable `url` is
+ * kept as-is so MainScreen's `ACTION_VIEW` affordance still works.
+ */
+fun ApodBasicItem.toImageOfTheDay(): ImageOfTheDay =
+    ImageOfTheDay(
+        mediaType = mediaType,
+        title = title,
+        url =
+            if (mediaType == "image") {
+                hdurl?.takeIf { it.isNotBlank() } ?: url
+            } else {
+                url
+            },
+    )
+
 fun ImageOfTheDay.asDomainModel(): PictureOfDay =
     PictureOfDay(
         mediaType = this.mediaType,
