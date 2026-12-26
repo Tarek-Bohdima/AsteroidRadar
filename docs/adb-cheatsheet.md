@@ -31,6 +31,57 @@ different device than expected).
 
 ---
 
+## Emulator lifecycle — the `emu` helper
+
+`adb devices` assumes an emulator is already up. The maintainer's `emu`
+shell function (defined in `~/.zshrc`, not in the repo) boots one headless
+and attaches a lightweight `scrcpy` viewer — tuned for a memory-constrained
+Intel MacBook (no snapshot, capped resolution + framerate). It defaults to
+the **`Api361_AppFn`** AVD (the `android-36.1` QPR image).
+
+```bash
+emu                 # boot the default AVD (Api361_AppFn) headless + attach viewer
+emu <AvdName>       # boot a specific AVD by name
+emu -l              # list available AVDs  (emulator -list-avds)
+emu -s              # show running emulators (adb devices | grep '^emulator-')
+emu -k <serial>     # kill one emulator + its scrcpy viewer, e.g. emu -k emulator-5554
+```
+
+What `emu <name>` does, in order:
+
+1. Validates the AVD exists (prints the available list and bails if not).
+2. If that AVD is already running, attaches a second viewer instead of
+   double-booting it.
+3. Otherwise picks the first free port in `5554 5556 5558 5560 5562 5564`
+   and boots `emulator -avd <name> -port <port> -gpu host -accel on
+   -no-window` in the background.
+4. `adb wait-for-device`, then polls `sys.boot_completed` (2 s × up to 150
+   = ~5 min ceiling for a cold boot) and reports when booted.
+5. Sends `KEYCODE_WAKEUP`, then launches
+   `scrcpy -s <serial> --render-driver=metal -m 640 --max-fps=10
+   --no-audio` as the viewer.
+
+Prereqs: `emulator` + `adb` on `PATH` (Android SDK) and `scrcpy`
+(`brew install scrcpy`). Because it boots `-no-window`, the GUI is the
+scrcpy window — if scrcpy is missing the emulator still runs headless and
+you can drive it with `adb` alone.
+
+**Shutting down** (the machine is memory-constrained — always do this when
+a smoke is done):
+
+```bash
+emu -k emulator-5554     # preferred: also kills the scrcpy viewer
+# or the raw adb form the Cleanup section documents:
+adb -s emulator-5554 emu kill
+```
+
+> Portability note: `emu` is a personal shell helper, not a repo script, so
+> it isn't on CI or a fresh checkout. The raw `emulator ... -no-window` +
+> `adb wait-for-device` + `sys.boot_completed` poll above is the portable
+> equivalent if you don't have the function.
+
+---
+
 ## App lifecycle
 
 ```bash
