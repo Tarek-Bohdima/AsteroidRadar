@@ -6,11 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Asteroid Radar is a Play-Store-published Android app (internal track) tracking NASA Near Earth Objects. Single-module, **Jetpack Compose UI + Navigation Compose** (migrated off Fragments/Data Binding in Phase 9), Hilt DI, offline-first via Room, daily background refresh via WorkManager. Default package is `com.tarek.asteroidradar`. (The Architecture section below still describes the pre-Compose Fragment/Data-Binding/Moshi stack and is **stale** — trust the source and `IMPROVEMENT_PLAN.md` over it until that section is rewritten.)
 
-**Roadmap and ongoing improvements** live in [`docs/IMPROVEMENT_PLAN.md`](docs/IMPROVEMENT_PLAN.md) — phased modernization (Gradle Kotlin DSL → convention plugin → quality tooling → toolchain bump → Hilt → R8 → tests + Kover → edge-to-edge → Compose → buildHealth → kotlinx.serialization → ongoing). The plan's "Current shipping state" section is the load-bearing handoff — read it first when starting a session. Currently shipping `v4.1.1-INTERNAL` on Play Internal (Pixel-verified 2026-08-08); `v4.1.2-INTERNAL` (2026-09-20 dependency/toolchain batch) is being cut. PRs should reference the relevant phase.
+**Roadmap and ongoing improvements** live in [`docs/IMPROVEMENT_PLAN.md`](docs/IMPROVEMENT_PLAN.md) — phased modernization (Gradle Kotlin DSL → convention plugin → quality tooling → toolchain bump → Hilt → R8 → tests + Kover → edge-to-edge → Compose → buildHealth → kotlinx.serialization → ongoing). The plan's "Current shipping state" section is the load-bearing handoff — read it first when starting a session. Live on Play Internal is `v4.1.1-INTERNAL` (Pixel-verified 2026-08-08); version-of-record on `master` is `v4.1.2-INTERNAL`, with substantial un-smoked dep/toolchain drift landed on top (incl. Kotlin 2.5.0, AGP 9.5.3, Compose BOM 2026.12.00) — a device release smoke is owed before cutting `v4.1.3`. PRs should reference the relevant phase.
 
 ## Build, test, run
 
-Single-module Android Gradle project. JDK 17, Kotlin 2.4.21, AGP 9.4.1, `compileSdk` 37, `targetSdk` 36, `minSdk` 26. (Toolchain versions live in `gradle/libs.versions.toml`; SDK levels in the `asteroidradar.android.application` convention plugin.)
+Single-module Android Gradle project. JDK 17, Kotlin 2.5.0, AGP 9.5.3, `compileSdk` 37.1 (`compileSdk = 37` + `compileSdkMinor = 1`), `targetSdk` 36, `minSdk` 26. (Toolchain versions live in `gradle/libs.versions.toml`; SDK levels in the `asteroidradar.android.application` convention plugin.)
 
 ```bash
 ./gradlew assembleDebug          # debug APK

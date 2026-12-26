@@ -46,13 +46,14 @@ the rough size; sub-bullets are the concrete deltas.
 ## Current shipping state
 
 Snapshot for whoever opens this repo next (likely future-you). Reflects the
-state at 2026-10-30. Version-of-record on `master` is `v4.1.2-INTERNAL`; three
+state at 2026-12-26. Version-of-record on `master` is `v4.1.2-INTERNAL`; several
 dep-only batches have landed on top of it since the tag (no re-tag, no version
-bump — see the 2026-10 Dependabot bullet). Last Play-verified build is
+bump — see the Dependabot bullets). Last Play-verified build is
 `v4.1.1-INTERNAL`. **Heads-up for the next tag**: master has accumulated
-un-smoked release-classpath changes since v4.1.2 (Firebase 34→35.1, WorkManager
-2.12, Kotlin 2.4.21, kotlinx-serialization 1.12) — run a device release smoke
-before cutting `v4.1.3`.
+substantial un-smoked release-classpath changes since v4.1.2 — **Kotlin 2.5.0,
+AGP 9.5.3, KSP 2.3.16, Compose BOM 2026.12.00, Hilt 2.61, Firebase BoM 35.3.0,
+WorkManager 2.12.0, compileSdk 37.1** — run a device release smoke before
+cutting `v4.1.3`.
 
 - **Live on Play Internal**: `v4.1.1-INTERNAL` (uploaded + Pixel-verified
   2026-08-08, versionCode `26040101`) — "works as intended" on a real
@@ -77,6 +78,25 @@ before cutting `v4.1.3`.
   gradle-wrapper 9.8.2), plus the small Compose-perf PR #284 (remember APOD
   ImageRequest + lazy-list contentType; closes #283). All passed PR CI; none
   device-smoked yet — see the heads-up above before the next tag.
+- **Dependabot (2026-11)**: two combined single-CI batches on top of v4.1.2 —
+  6-PR #307 and 8-PR #322 — moved the toolchain to **AGP 9.5.2, Kotlin 2.4.21,
+  KSP 2.3.14, compileSdk 37 + compileSdkMinor 1 (= 37.1)**, Compose BOM
+  2026.11.01 (which forced the 37.1 floor via `checkBenchmarkReleaseAarMetadata`;
+  floor bumped in #324, `Fixes #323`), Firebase BoM 35.2.0, dependencyAnalysis
+  3.20.4, gradle-wrapper 9.9.2, plus CI actions. Dep/toolchain only — no re-tag.
+- **Dependabot + ahead-of-Dependabot (2026-12-26)**: brought the whole catalog
+  to latest stable in four single-CI PRs. #338 (combined 8-bump batch: AGP
+  9.5.3, KSP 2.3.15, Hilt 2.61, dependencyAnalysis 3.21.0, compose-rules 0.6.10,
+  spotless 8.12.0, gradle-wrapper 9.9.3, action-gh-release 3.0.6). #339
+  (ahead-of-Dependabot, from a full Maven audit: **KSP 2.3.16**, activity
+  1.13.1, lifecycle 2.11.1, Firebase BoM 35.3.0, mockk 1.14.13, org.json
+  20261213). #340 (**Kotlin 2.4.21 → 2.5.0**, superseded the stale Dependabot
+  #330 — the KSP-lock concern was outdated; KSP2 2.3.x is Kotlin-version
+  decoupled, verified green via local assembleRelease + test). #341/#342/#343
+  (the three parked tooling bumps: **ktlint 1.5.0 → 1.8.0** with a spotlessApply
+  reformat, **compose-rules 0.7.0**, **Compose BOM 2026.12.00** — the BOM needed
+  no further compileSdk floor bump). All PR-CI green; none device-smoked yet —
+  the heads-up above covers this drift.
 - **Dependabot (2026-06-21)**: merged an 8-PR batch — CI actions
   (#188 action-gh-release 3.0.1, #189 checkout v7, #190 setup-java
   5.3.0) and gradle deps (#192 google-services 4.5.0, #193 spotless

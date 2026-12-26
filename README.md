@@ -1,10 +1,10 @@
 # Asteroid Radar
 
 [![Android CI](https://github.com/Tarek-Bohdima/AsteroidRadar/actions/workflows/build_pull_request.yml/badge.svg)](https://github.com/Tarek-Bohdima/AsteroidRadar/actions/workflows/build_pull_request.yml)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-blueviolet?logo=kotlin)](#)
-[![AGP](https://img.shields.io/badge/AGP-9.4.1-blue?logo=android)](#)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.5.0-blueviolet?logo=kotlin)](#)
+[![AGP](https://img.shields.io/badge/AGP-9.5.3-blue?logo=android)](#)
 [![minSdk](https://img.shields.io/badge/minSdk-26-brightgreen)](#)
-[![compileSdk](https://img.shields.io/badge/compileSdk-37-brightgreen)](#)
+[![compileSdk](https://img.shields.io/badge/compileSdk-37.1-brightgreen)](#)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](#license)
 
 Asteroid Radar tracks Near Earth Objects (NEOs) using NASA's
@@ -64,7 +64,7 @@ Single-test run:
 
 ## Configuration
 
-`app/build.gradle` reads secrets from environment variables first, falling back
+`app/build.gradle.kts` reads secrets from environment variables first, falling back
 to `local.properties`. For local development add to `local.properties`:
 
 ```properties
@@ -77,7 +77,7 @@ KEY_PASSWORD=...
 ```
 
 The keystore must be **PKCS12** — `signingConfigs.release.storeType` is hard-coded
-to `"PKCS12"` in `app/build.gradle`.
+to `"PKCS12"` in `app/build.gradle.kts`.
 
 ### Firebase Crashlytics (Phase 15b)
 
@@ -111,7 +111,7 @@ Releases are tag-driven. Push a tag matching `v*` and
 [`.github/workflows/release.yml`](.github/workflows/release.yml) takes over:
 
 1. Validates that `vMAJOR.MINOR.PATCH` matches `versionMajor/Minor/Patch` in
-   `app/build.gradle` — mismatch fails the workflow before building.
+   `app/build.gradle.kts` — mismatch fails the workflow before building.
 2. Runs unit tests, then builds and signs both the APK (attached to the GitHub
    Release for sideloading) and the AAB (uploaded as a workflow artifact for
    manual upload to Play Console).
@@ -144,5 +144,5 @@ Hilt → R8 → tests + Kover → edge-to-edge → eventual Compose migration).
 ## License
 
 Released under the MIT License — every source file ships with the full block in
-its header. See any `.kt` or `.gradle` file (e.g. [`build.gradle`](build.gradle))
+its header. See any `.kt` or `.gradle.kts` file (e.g. [`build.gradle.kts`](build.gradle.kts))
 for the canonical text.
