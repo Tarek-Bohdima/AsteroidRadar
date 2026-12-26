@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project context
 
-Asteroid Radar is a Play-Store-published Android app (internal track) tracking NASA Near Earth Objects. Single-module, **Jetpack Compose UI + Navigation Compose** (migrated off Fragments/Data Binding in Phase 9), Hilt DI, offline-first via Room, daily background refresh via WorkManager. Default package is `com.tarek.asteroidradar`. (The Architecture section below still describes the pre-Compose Fragment/Data-Binding/Moshi stack and is **stale** — trust the source and `IMPROVEMENT_PLAN.md` over it until that section is rewritten.)
+Asteroid Radar is a Play-Store-published Android app (internal track) tracking NASA Near Earth Objects. Single-module, **Jetpack Compose UI + Navigation Compose** (migrated off Fragments/Data Binding in Phase 9), Hilt DI, offline-first via Room, daily background refresh via WorkManager. Default package is `com.tarek.asteroidradar`. The Architecture section below reflects the current Compose/Hilt/Room/kotlinx.serialization stack; when in doubt, trust the source and `IMPROVEMENT_PLAN.md`.
 
 **Roadmap and ongoing improvements** live in [`docs/IMPROVEMENT_PLAN.md`](docs/IMPROVEMENT_PLAN.md) — phased modernization (Gradle Kotlin DSL → convention plugin → quality tooling → toolchain bump → Hilt → R8 → tests + Kover → edge-to-edge → Compose → buildHealth → kotlinx.serialization → ongoing). The plan's "Current shipping state" section is the load-bearing handoff — read it first when starting a session. Live on Play Internal is `v4.1.1-INTERNAL` (Pixel-verified 2026-08-08); version-of-record on `master` is `v4.1.2-INTERNAL`, with substantial un-smoked dep/toolchain drift landed on top (incl. Kotlin 2.5.0, AGP 9.5.3, Compose BOM 2026.12.00) — a device release smoke is owed before cutting `v4.1.3`. PRs should reference the relevant phase.
 
@@ -115,26 +115,31 @@ Skills are not vendored — install locally when starting the matching phase.
 
 ## Architecture
 
-Standard offline-first Android architecture inside one package `com.tarek.asteroidradar`:
+Offline-first Android architecture inside one package `com.tarek.asteroidradar`.
+Jetpack Compose UI, Navigation Compose with typed routes, Hilt DI, Room as the
+source of truth, kotlinx.serialization for both JSON and nav-route encoding:
 
 ```
-domain/      — plain Kotlin models exposed to UI (Asteroid, PictureOfDay)
-network/     — Retrofit service, DTOs, Moshi setup, JSON parsing helpers
-database/    — Room entities, DAO, AsteroidDatabase singleton via getDatabase()
+domain/      — plain Kotlin models exposed to UI (Asteroid, PictureOfDay); Asteroid is @Serializable
+network/     — AsteroidService (Retrofit), DataTransferObjects (@Serializable DTOs), NetworkUtils (manual feed parse), RetryInterceptor
+database/    — Room: AsteroidDatabase, AsteroidDao + PictureOfDayDao, DatabaseEntities
 repository/  — AsteroidRepository: single source of truth, mediates network ↔ DB
-work/        — RefreshDataWorker (CoroutineWorker) for background refresh
-ui/main/     — MainFragment + MainViewModel + AsteroidAdapter
-ui/detail/   — DetailFragment
-util/        — BindingAdapters, Constants
-AsteroidRadarApplication.kt, MainActivity.kt
+work/        — RefreshDataWorker (@HiltWorker CoroutineWorker) for daily background refresh
+ui/main/     — MainScreen (Compose) + MainViewModel (@HiltViewModel) + AsteroidNavType
+ui/detail/   — DetailScreen (Compose)
+ui/theme/    — AsteroidRadarTheme
+di/          — Hilt modules: DatabaseModule, NetworkModule, FirebaseModule, LoggerModule
+log/         — structured logging: Logger, CompositeLogger, TimberLogger, CrashlyticsLogger, LogEvent, LogPriority
+util/        — Constants
+Routes.kt (@Serializable MainRoute / DetailRoute), AsteroidRadarApplication.kt, MainActivity.kt
 ```
 
 Key flows worth knowing before editing:
 
-- **Data flow.** UI observes `LiveData` from `AsteroidRepository.getAsteroidSelection(filter)`, which reads from Room via `AsteroidDao`. Network refresh is a separate write-only path (`refreshAsteroids()` → DAO `insertAll`). The repo never returns network data directly; the DB is the source of truth. `AsteroidsFilter` is a sealed class (`TODAY` / `WEEK` / `STORED`) and the DAO has one query per case — when adding a filter, add a DAO query, a sealed subclass, and a branch in `getAsteroidSelection`.
-- **Two API endpoints, two response shapes.** `neo/rest/v1/feed` returns a JSON string parsed manually (`parseAsteroidsJsonResult` in `network/NetworkUtils.kt`) because of its nested-by-date structure; `planetary/apod` is decoded by Moshi into `ImageOfTheDay`. The Retrofit builder registers `ScalarsConverterFactory` first and `MoshiConverterFactory` second; Retrofit walks factories in order, so `String`-returning methods (`getAsteroids`) get the raw body and class-returning methods (`getImageOfDay`) get Moshi. `ImageOfTheDay` carries `@JsonClass(generateAdapter = true)` and the `moshi-kotlin-codegen` KSP processor generates `ImageOfTheDayJsonAdapter` at compile time — no runtime reflection, so R8 can fully strip kotlin-reflect.
-- **Background refresh.** `AsteroidRadarApplication.onCreate()` enqueues a unique periodic `RefreshDataWorker` (1 day, `ExistingPeriodicWorkPolicy.KEEP`) gated on unmetered network + charging + battery-not-low + device-idle. The worker calls `deletePastAsteroids()` then `refreshAsteroids()`. `MainViewModel.init` also triggers a refresh on launch — keep both paths idempotent.
-- **DB singleton.** `getDatabase()` in `database/AsteroidDatabase.kt` uses a `lateinit` global plus `synchronized` block. There is no DI framework; `MainViewModel` and `RefreshDataWorker` both call `getDatabase(context)` directly. `MainViewModel` is constructed via its inner `Factory` in `MainFragment`.
-- **Data Binding + custom adapters.** `buildFeatures.dataBinding = true`. Layouts call into `util/BindingAdapters.kt` (e.g. image loading via Coil's `imageView.load(...)`, asteroid status icons). When changing UI bindings, check there first before adding new logic in fragments.
-- **KSP, not kapt, for Room.** Room compiler runs through KSP (`com.google.devtools.ksp`); generated sources are added to `main` via `sourceSets { main { java { srcDir 'build/generated/ksp/src/main/kotlin' } } }`. `kotlin-kapt` is still applied because AGP 8.3.0's Data Binding compiler discovers `@BindingAdapter` methods via kapt; it can be dropped once we're on AGP 8.6+, where Data Binding runs through KSP.
-- **Navigation safe-args** is enabled (`androidx.navigation.safeargs.kotlin`) — pass arguments between `MainFragment` and `DetailFragment` through the generated `*Directions` / `*Args` classes rather than raw bundles.
+- **Data flow.** `MainScreen` collects `StateFlow`s from `MainViewModel`, which exposes `AsteroidRepository.getAsteroidSelection(filter)` (a `Flow<List<Asteroid>>` read from Room via `AsteroidDao`) and `getPictureOfDay()` (`Flow<PictureOfDay?>`), each `stateIn(viewModelScope)`. Network refresh is a separate write-only path (`refreshAsteroids()` / `refreshPictureOfDay()` → DAO upsert); the repo never returns network data directly — the DB is the source of truth, APOD included. `AsteroidsFilter` is a sealed class (`TODAY` / `WEEK` / `STORED`) with one DAO query per case — when adding a filter, add a DAO query, a sealed subclass, and a branch in `getAsteroidSelection`.
+- **Two API endpoints, two response shapes.** `neo/rest/v1/feed` returns a JSON `String` parsed manually (`parseAsteroidsJsonResult` in `network/NetworkUtils.kt`) because of its nested-by-date structure; `planetary/apod` is decoded into `ImageOfTheDay` by kotlinx.serialization. The Retrofit builder (in `di/NetworkModule.kt`) registers `ScalarsConverterFactory` **first** and the kotlinx-serialization converter **second**; Retrofit walks factories in order, so `String`-returning `getAsteroids` gets the raw body and class-returning `getImageOfDay` gets the generated serializer. One serialization library (kotlinx.serialization) covers both HTTP decoding and nav-route encoding — fully reflection-free, no codegen processor, so R8 strips kotlin-reflect.
+- **Hilt DI throughout — no manual singletons.** Everything is constructor-injected. `di/DatabaseModule` provides the Room DB, both DAOs, and `AsteroidRepository` (`@Singleton`); `di/NetworkModule` provides `Json`, the `OkHttpClient` (with `RetryInterceptor` + widened timeouts), `Retrofit`, `AsteroidService`, and the Coil `ImageLoader`; `di/FirebaseModule` and `di/LoggerModule` wire Crashlytics and the logger. `MainViewModel` is `@HiltViewModel` + `@Inject`; there is no hand-rolled `getDatabase()` global or ViewModel `Factory`.
+- **Background refresh.** `AsteroidRadarApplication` (`@HiltAndroidApp`, also a `Configuration.Provider` supplying the injected `HiltWorkerFactory`) enqueues a unique periodic `RefreshDataWorker` in `onCreate()` (1 day, `ExistingPeriodicWorkPolicy.KEEP`) gated on unmetered network + charging + battery-not-low + device-idle. The worker (`@HiltWorker` / `@AssistedInject`) runs `deletePastAsteroids()` → `refreshAsteroids()` → `refreshPictureOfDay()`. `MainViewModel.init` also refreshes both on launch — keep both paths idempotent. The default `WorkManagerInitializer` is removed in the manifest so `workManagerConfiguration` is read lazily, after Hilt has populated `workerFactory`.
+- **Navigation Compose with typed routes.** `Routes.kt` declares `@Serializable` route types (`data object MainRoute`, `data class DetailRoute(val asteroid: Asteroid)`); arguments are passed as the typed `Asteroid` object, not bundles or generated `*Args`. Nav-Compose handles primitives natively but needs a custom `NavType` for the object — `ui/main/AsteroidNavType` encodes/decodes it via `Json.encodeToString` / `decodeFromString` (URL-encoded). No Fragments, no `safeargs`.
+- **Structured logging.** The `log/` package defines a `Logger` taxonomy fanned out through Hilt multibinding (`LoggerModule`): `CompositeLogger` dispatches each typed `LogEvent` to `TimberLogger` (always) and `CrashlyticsLogger` (release). See [`docs/patterns/structured-logging.md`](docs/patterns/structured-logging.md).
+- **KSP, not kapt.** Room's compiler runs through KSP (`com.google.devtools.ksp`); Hilt's compiler also runs through KSP (Phase 13a dropped `kotlin-kapt` entirely — there is no Data Binding, so nothing else needs it). See the convention plugin `asteroidradar.android.application` for the applied plugins.
