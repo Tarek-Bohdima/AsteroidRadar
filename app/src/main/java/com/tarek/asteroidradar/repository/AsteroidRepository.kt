@@ -70,20 +70,23 @@ class AsteroidRepository(
 
     fun getAsteroidSelection(filter: AsteroidsFilter): Flow<List<Asteroid>> =
         when (filter) {
-            AsteroidsFilter.STORED ->
+            AsteroidsFilter.STORED -> {
                 asteroidDao.getAsteroids().map {
                     it.asDomainModel()
                 }
+            }
 
-            AsteroidsFilter.WEEK ->
+            AsteroidsFilter.WEEK -> {
                 asteroidDao.getWeeklyAsteroids(startDate, endDate).map {
                     it.asDomainModel()
                 }
+            }
 
-            AsteroidsFilter.TODAY ->
+            AsteroidsFilter.TODAY -> {
                 asteroidDao.getTodayAsteroids(startDate).map {
                     it.asDomainModel()
                 }
+            }
         }
 
     // Issue #116: Room is the single source of truth for the APOD too.
